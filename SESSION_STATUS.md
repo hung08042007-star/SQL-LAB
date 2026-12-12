@@ -25,21 +25,23 @@
 
 ## Gate 1 — M1 Partial (`qlbh-02-never-bought-null` Vertical Slice)
 
-- **Status:** **READY FOR CODEX INDEPENDENT REVIEW** (Implementer checks **PASS**)
+- **Status:** **FIX CYCLE 1 COMPLETE — READY FOR CODEX INDEPENDENT REVIEW (ROUND 2)**
 - **Branch:** `feat/m1-null-slice` (NOT merged to `main`, NOT pushed)
-- **Agent:** Antigravity (Lead Implementer — Single-Writer)
+- **Agents:** Antigravity (Lead Implementer — Single-Writer), Codex CLI (Independent Reviewer — Read-only)
+- **Review History:**
+  - **Codex Review Round 1 (`FAIL`):** `npm run verify:m1` passed (12 unit + 4 integration), but Codex reproduced a **BLOCKER** (error-based SQL exfiltration on hidden Edge DB: `CASE WHEN MAKH = 'KH06' THEN CAST(CAST(HOTEN AS INT) AS NVARCHAR(40)) ...` leaked `'Bui Quoc Phong'` via raw SQL Server error message in `datasets.edge.error.message` and `summary`).
+  - **Fix Cycle 1:** Sanitized all hidden Edge runtime errors in `backend/src/grader/grading.service.ts` (`sanitizeEdgeError` + generic `summary`), ratcheted Codex's exact error-based exfiltration query into `NULL-03` (`backend/test/integration/m1-partial.integration.spec.ts`), and updated `AGENTS.md` Invariant #4 + `docs/specs/MVP_SELECT.md`.
 - **Key Deliverables:**
   - Local SQL Server daemon manager: `scripts/sql-dev.sh` (`systemd-run --user` unit `it004-sql-dev.service`, zero secrets in argv/logs)
   - Verification harness: `scripts/verify-m1.mjs` (`npm run verify:m1`)
   - Versioned QLBH v1 fixtures & hand-verified oracles: `fixtures/v1/sql/{schema,seed-standard,seed-edge}.sql`, `fixtures/v1/{ORACLE_NOTES.md,problems.v1.json,corpus.v1.json}`
   - Backend NestJS slice: `backend/src/config/env.ts`, `backend/src/fixtures/*`, `backend/src/runner/{bootstrap,semaphore,sql-guard,sql-runner.service}.ts`, `backend/src/grader/{value-normalizer,result-comparator,grading.service}.ts`, `backend/src/api/{health,problems}.controller.ts`, `backend/src/{app.module,main}.ts`
-  - Tests: `backend/test/unit/{sql-guard,result-comparator}.spec.ts` (12 tests) + `backend/test/integration/m1-partial.integration.spec.ts` (`NULL-01`, `NULL-02`, `NULL-03`, `SEC-01`)
+  - Tests: `backend/test/unit/{sql-guard,result-comparator}.spec.ts` (12 tests) + `backend/test/integration/m1-partial.integration.spec.ts` (`NULL-01`, `NULL-02`, `NULL-03` incl. error-exfiltration ratchet, `SEC-01`)
 - **Commands & Observed Results:**
-  - `npm run db:start` → `SQL Server ready on 127.0.0.1:14331 ({"ver":"15.0.2000.1574","ed":"Azure SQL Edge Developer (64-bit)"})`
-  - `npm run db:seed` → `IT004_QLBH_STD` (`KHACHHANG=5, HOADON=7, NULL_MAKH=0`, `it004_ro_std`) & `IT004_QLBH_EDGE` (`KHACHHANG=6, HOADON=10, NULL_MAKH=1`, `it004_ro_edge`)
-  - `npm run verify:m1` → **PASS** (exit 0): TypeScript build clean, 12/12 unit tests passed, 4/4 real SQL Server integration tests (`NULL-01`, `NULL-02`, `NULL-03`, `SEC-01`) passed.
+  - `npm run db:status` → `RUNNING: SQL Server reachable at 127.0.0.1:14331 ({"ver":"15.0.2000.1574","ed":"Azure SQL Edge Developer (64-bit)"})`
+  - `npm run verify:m1` → **PASS** (exit 0): TypeScript build clean, 12/12 unit tests passed, 4/4 real SQL Server integration tests (`NULL-01`, `NULL-02`, `NULL-03` incl. error-exfiltration ratchet, `SEC-01`) passed.
 - **Blockers:** None.
-- **Next Action:** Jerome runs **Codex CLI** independent review on `git diff main..HEAD` + `npm run verify:m1` (read-only), completes Comprehension Gate, and merges `feat/m1-null-slice` into `main`.
+- **Next Action:** Jerome runs **Codex CLI Review Round 2** on `git diff main..HEAD` + `npm run verify:m1`, completes Comprehension Gate, and merges `feat/m1-null-slice` into `main`.
 
 ---
 

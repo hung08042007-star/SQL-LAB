@@ -46,6 +46,29 @@ function errorStandardResult(
   };
 }
 
+function sanitizeEdgeError(
+  verdict: 'SQL_ERROR' | 'TIMEOUT' | 'SYSTEM_ERROR',
+  error: GradingErrorDetail,
+): GradingErrorDetail {
+  if (verdict === 'TIMEOUT') {
+    return {
+      code: error.code,
+      message: 'Query exceeded execution timeout on hidden Edge-Case dataset.',
+    };
+  }
+  if (verdict === 'SYSTEM_ERROR') {
+    return {
+      code: error.code,
+      message: 'SQL Server sandbox infrastructure error while running hidden Edge-Case dataset.',
+    };
+  }
+  return {
+    code: error.code,
+    message:
+      'Query raised a runtime SQL error on the hidden Edge-Case dataset (raw details hidden to prevent data leakage).',
+  };
+}
+
 function errorEdgeResult(
   verdict: 'SQL_ERROR' | 'TIMEOUT' | 'SYSTEM_ERROR',
   error: GradingErrorDetail,
@@ -61,7 +84,7 @@ function errorEdgeResult(
     actualPreview: null,
     previewTruncated: false,
     diff: null,
-    error,
+    error: sanitizeEdgeError(verdict, error),
   };
 }
 
@@ -148,7 +171,10 @@ export class GradingService {
       summary = 'Query exceeded execution timeout.';
     } else if (standardResult.verdict === 'SQL_ERROR' || edgeResult.verdict === 'SQL_ERROR') {
       verdict = 'SQL_ERROR';
-      summary = edgeResult.error?.message ?? standardResult.error?.message ?? 'SQL execution error.';
+      summary =
+        standardResult.verdict === 'SQL_ERROR'
+          ? (standardResult.error?.message ?? 'SQL execution error on Standard dataset.')
+          : 'Query raised a runtime SQL error on the hidden Edge-Case dataset.';
     } else if (standardResult.verdict === 'AC' && edgeResult.verdict === 'AC') {
       verdict = 'AC';
       summary = 'Accepted: passed both Standard and hidden Edge-Case datasets.';

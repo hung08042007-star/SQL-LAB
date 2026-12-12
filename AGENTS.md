@@ -42,7 +42,7 @@ This file is the **single source of truth** for every AI agent operating in `/ho
 4. **Five Verdicts & Non-Leaking Edge Contract:**
    - Closed verdict set: `AC`, `WA`, `SQL_ERROR`, `TIMEOUT`, `SYSTEM_ERROR` (never collapse syntax/timeout/infrastructure failures into `WA`).
    - If Standard fails with `SQL_ERROR`, `TIMEOUT`, or `SYSTEM_ERROR`, Edge MUST short-circuit as `SKIPPED`.
-   - Hidden Edge responses MUST NEVER expose edge rows (`actualPreview: null`), expected rows, reference SQL, `expectedRowCount`, `missingRowCount`, `extraRowCount`, or row indices — only `reasonCode`, generic message, `actualRowCount`, `hasMissingRows`, `hasExtraRows`, and non-row-leaking column/type mismatch.
+   - Hidden Edge responses MUST NEVER expose edge rows (`actualPreview: null`), expected rows, reference SQL, `expectedRowCount`, `missingRowCount`, `extraRowCount`, row indices, or raw SQL Server error messages (error-based exfiltration via e.g. `CAST(col AS INT)` must be sanitized into a generic message in both `datasets.edge.error.message` and top-level `summary`) — only `reasonCode`, generic message, `actualRowCount`, `hasMissingRows`, `hasExtraRows`, and non-row-leaking column/type mismatch.
 5. **No Mock = No Pass:** Never use mocked DBs, mocked query results, or alternate DB engines to claim a gate passed. Every acceptance test must run against real SQL Server (`127.0.0.1:14331`).
 6. **Retry Budget & Stop Conditions:**
    - Maximum **2 fix–review cycles** per gate/issue. If still failing, record a `BLOCKED` entry in `SESSION_STATUS.md` and report to Jerome — never lower standards or skip tests.

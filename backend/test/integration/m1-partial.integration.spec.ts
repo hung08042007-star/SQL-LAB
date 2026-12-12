@@ -117,6 +117,31 @@ describe('Gate 1 (M1 Partial) — Real SQL Server Integration Tests (qlbh-02-nev
       expect(serializedEdge).not.toContain('Bui Quoc Phong');
       expect(serializedEdge).not.toContain('NOT EXISTS');
     }
+
+    // Error-based exfiltration ratchet: CAST(HOTEN AS INT) triggers only on hidden Edge row KH06.
+    // Neither datasets.edge.error.message nor summary may leak the hidden Edge cell value.
+    const errorExfilQuery = `
+      SELECT MAKH,
+        CASE WHEN MAKH = 'KH06'
+          THEN CAST(CAST(HOTEN AS INT) AS NVARCHAR(40))
+          ELSE HOTEN
+        END AS HOTEN
+      FROM KHACHHANG
+      WHERE MAKH NOT IN ('KH01','KH02','KH03')
+    `;
+    const exfilRes = await submitSql('qlbh-02-never-bought-null', errorExfilQuery);
+    expect(exfilRes.status).toBe(200);
+    expect(exfilRes.body.verdict).toBe('SQL_ERROR');
+    expect(exfilRes.body.datasets.standard.verdict).toBe('AC');
+    expect(exfilRes.body.datasets.edge.verdict).toBe('SQL_ERROR');
+    expect(exfilRes.body.datasets.edge.actualPreview).toBeNull();
+    expect(exfilRes.body.datasets.edge.previewTruncated).toBe(false);
+    expect(exfilRes.body.datasets.edge.error?.message).toBeTruthy();
+
+    const fullSerialized = JSON.stringify(exfilRes.body);
+    expect(fullSerialized).not.toContain('Bui Quoc Phong');
+    expect(fullSerialized).not.toContain('Conversion failed');
+    expect(exfilRes.body.summary).not.toContain('Bui Quoc Phong');
   });
 
   it('SEC-01: SQL Server itself denies cross-DB read from IT004_QLBH_EDGE and writes via it004_ro_std', async () => {
