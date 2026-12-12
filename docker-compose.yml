@@ -1,0 +1,24 @@
+# Local-only SQL Server sandbox for team members on Windows / Linux x86_64 / macOS Apple Silicon.
+# - Windows & Linux x86_64: uses mcr.microsoft.com/mssql/server:2022-latest by default.
+# - macOS Apple Silicon (M1-M4): set SQL_DOCKER_IMAGE=mcr.microsoft.com/azure-sql-edge:latest in .env.
+# - Fedora Asahi (aarch64 + 16KB host pages): use `npm run db:start` (muvm 4KB microVM) instead of Docker directly.
+
+services:
+  sql-sandbox:
+    image: ${SQL_DOCKER_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}
+    container_name: it004_sql_local
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${SQL_ADMIN_PASSWORD:?Set SQL_ADMIN_PASSWORD in .env}"
+      MSSQL_AGENT_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${SQL_PORT:-14331}:1433"
+    cpus: 2.0
+    mem_limit: 2g
+    volumes:
+      - it004_sql_data:/var/opt/mssql
+    restart: unless-stopped
+
+volumes:
+  it004_sql_data:
