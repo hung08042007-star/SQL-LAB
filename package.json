@@ -7,6 +7,9 @@
     "frontend"
   ],
   "scripts": {
+    "env:init": "node scripts/init-env.mjs",
+    "setup:docker": "node scripts/setup-docker.mjs",
+    "dev": "node scripts/dev.mjs",
     "db:start": "bash scripts/sql-dev.sh start",
     "db:stop": "bash scripts/sql-dev.sh stop",
     "db:status": "bash scripts/sql-dev.sh status",

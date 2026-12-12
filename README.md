@@ -1,6 +1,6 @@
 # IT004 T-SQL Practice Platform — Local MVP (M0–M2)
 
-Local-only, stateless T-SQL practice workspace for **3 `SELECT` problems** on the **QLBH** practice schema, graded against **real Microsoft SQL Server** (`SQL Server 2022` on x86_64 via Docker Compose, or `Azure SQL Edge Developer 15.0.2000.1574 ARM64` on macOS Apple Silicon / Fedora Asahi).
+Local-only, stateless T-SQL practice workspace for **3 `SELECT` problems** on the **QLBH** practice schema, graded against **real Microsoft SQL Server** (`SQL Server 2022` on Windows/Linux x86_64 via Docker Compose, or `Azure SQL Edge Developer 15.0.2000.1574 ARM64` on macOS Apple Silicon / Fedora Asahi).
 
 > **Attribution:** All schemas, datasets, and problem wordings in `fixtures/v1/` are custom practice fixtures inspired by the IT004 `QLBH` 5-table domain (`KHACHHANG`, `NHANVIEN`, `SANPHAM`, `HOADON`, `CTHD`). They are **NOT** official UIT exam papers.
 >
@@ -8,7 +8,65 @@ Local-only, stateless T-SQL practice workspace for **3 `SELECT` problems** on th
 
 ---
 
-## 1. Architecture & Local Topology
+## 1. Quick Start (4 Commands — Zero Manual `.env` Editing!)
+
+### Prerequisites
+- **Git**, **Node.js `>= 22`** (`node -v`), **npm `>= 10`**
+- **Windows / Linux (x86_64) / macOS Apple Silicon (M1–M4):** **Docker Desktop** (make sure Docker Desktop is running!) or Docker Engine with `docker compose`
+- **Fedora Asahi (`aarch64+16k` only):** local image `mcr.microsoft.com/azure-sql-edge:latest`, `muvm`, `bwrap`, `mkfs.ext4`, `/dev/kvm`
+- **Optional (only for `npm run verify:m2`):** **Firefox** with WebDriver BiDi in `PATH`
+
+### A. Windows (PowerShell/CMD), Linux x86_64, and macOS Apple Silicon (Recommended)
+```bash
+git clone <repo-url>
+cd <repo-folder>
+npm install
+npm run setup:docker
+npm run dev
+```
+Open **http://127.0.0.1:3000** in your browser!
+
+What `npm run setup:docker` automatically does for you:
+1. Runs `npm run env:init` to generate a gitignored local `.env` with strong random SQL passwords (and auto-selects `azure-sql-edge` on macOS Apple Silicon or `mssql/server:2022-latest` on Windows/Linux x86_64).
+2. Starts SQL Server locally (`docker compose up -d`, bound strictly to `127.0.0.1:14331`).
+3. Waits until SQL Server accepts TDS connections.
+4. Runs `npm run db:seed` to create `IT004_QLBH_STD` (`it004_ro_std`) and `IT004_QLBH_EDGE` (`it004_ro_edge`).
+
+What `npm run dev` does:
+- Starts both **Backend API (`http://127.0.0.1:3001`)** and **Frontend Web (`http://127.0.0.1:3000`)** in a single terminal (`Ctrl+C` stops both). *(You can still run `npm run backend:dev` and `npm run frontend:dev` separately if preferred.)*
+
+**Next time you come back** (no reinstall or re-seed needed):
+```bash
+docker compose up -d
+npm run dev
+```
+**When finished** (free RAM): press `Ctrl+C`, then run `docker compose down` *(add `-v` to wipe the local SQL volume)*.
+
+### B. Fedora Asahi (`aarch64+16k`)
+```bash
+npm install
+npm run env:init
+npm run db:start
+npm run db:seed
+npm run dev
+```
+Stop SQL Server when done: `npm run db:stop`.
+
+---
+
+## 2. Automated Verification Suites
+
+```bash
+# M1 Gate: TypeScript build + 12 unit tests + 15 real SQL Server integration tests
+npm run verify:m1
+
+# M2 Gate: Backend & Frontend builds + real-stack HTTP E2E + headless Firefox DOM E2E
+npm run verify:m2
+```
+
+---
+
+## 3. Architecture & Local Topology
 
 | Service | Address | Stack / Notes |
 | :--- | :--- | :--- |
@@ -18,94 +76,7 @@ Local-only, stateless T-SQL practice workspace for **3 `SELECT` problems** on th
 
 ---
 
-## 2. Quick Start for Teammates (Clone & Run Locally)
-
-### Prerequisites
-- **Node.js `>= 22`** and **npm `>= 10`**
-- **Container runtime** (pick your OS below):
-  - **Windows / Linux (x86_64):** Docker Desktop or Docker Engine (`docker compose`)
-  - **macOS Apple Silicon (M1–M4):** Docker Desktop (`docker compose`)
-  - **Fedora Asahi (`aarch64+16k`):** local image `mcr.microsoft.com/azure-sql-edge:latest`, `muvm`, `bwrap`, `mkfs.ext4`, `/dev/kvm`
-- **Optional (for running `npm run verify:m2`):** **Firefox** with WebDriver BiDi support available in `PATH` (`firefox --version`).
-
-### Step 1 — Clone, Install Dependencies & Create `.env`
-```bash
-git clone <repo-url>
-cd <repo-folder>
-npm install
-cp .env.example .env
-```
-Open `.env` and set strong local passwords (minimum 8 chars with uppercase, lowercase, digit, symbol — **avoid unquoted `#`** because `dotenv` treats `#` as a comment):
-- `SQL_ADMIN_PASSWORD` (used only by local SQL Server startup & `npm run db:seed`)
-- `SQL_RO_STD_PASSWORD` (read-only login for `IT004_QLBH_STD`)
-- `SQL_RO_EDGE_PASSWORD` (read-only login for `IT004_QLBH_EDGE`)
-
-> **macOS Apple Silicon (M1–M4) only:** Also uncomment/set this line in `.env`:
-> ```env
-> SQL_DOCKER_IMAGE=mcr.microsoft.com/azure-sql-edge:latest
-> ```
-> Never commit `.env` to Git (it is already in `.gitignore`).
-
-### Step 2 — Start Local SQL Server (Choose Your OS)
-
-- **Windows / Linux (x86_64) / macOS Apple Silicon (Docker Compose):**
-  ```bash
-  docker compose up -d
-  ```
-  Wait ~15 seconds on first boot for SQL Server to initialize `master`, then verify logs with `docker compose logs --tail 20 sql-sandbox`.
-
-- **Fedora Asahi (`aarch64+16k`):**
-  ```bash
-  npm run db:start
-  npm run db:status
-  ```
-
-### Step 3 — Seed Standard & Edge Databases
-```bash
-npm run db:seed
-```
-Expected output:
-```text
-Seeded IT004_QLBH_STD (login=it004_ro_std): KHACHHANG=5, HOADON=7, NULL_MAKH=0
-Seeded IT004_QLBH_EDGE (login=it004_ro_edge): KHACHHANG=6, HOADON=10, NULL_MAKH=1
-```
-
-### Step 4 — Start the Web Workspace Locally
-Open **two terminals** in the repo root:
-```bash
-# Terminal 1: Backend API on http://127.0.0.1:3001
-npm run backend:dev
-
-# Terminal 2: Frontend Web on http://127.0.0.1:3000
-npm run frontend:dev
-```
-Open **http://127.0.0.1:3000** in your browser!
-
-### Step 5 — Run Automated Verification Suites (Optional)
-```bash
-# M1 Gate: TypeScript build + 12 unit tests + 15 real SQL Server integration tests
-npm run verify:m1
-
-# M2 Gate: Backend & Frontend builds + real-stack HTTP E2E + headless Firefox DOM E2E
-npm run verify:m2
-```
-
-### Stopping Local SQL Server
-- **Windows / Linux x86_64 / macOS:** `docker compose down` *(add `-v` to wipe local DB volume)*
-- **Fedora Asahi:** `npm run db:stop`
-
-### Quick Troubleshooting
-- **`Login failed for user 'sa'` during `db:seed`:**
-  1. Check `.env` has no unquoted `#` character in `SQL_ADMIN_PASSWORD`.
-  2. If you changed `SQL_ADMIN_PASSWORD` *after* the container first booted, reset the SQL volume (`docker compose down -v && docker compose up -d`).
-- **`Could not connect` / `ETIMEOUT` on `127.0.0.1:14331`:**
-  - Wait ~15–20 seconds after first `docker compose up -d` and check `docker compose logs sql-sandbox` for `SQL Server is now ready for client connections`.
-- **`muvm: command not found`:**
-  - `npm run db:start` is only for Fedora Asahi (`aarch64+16k`). On Windows, Linux x86_64, or macOS, use `docker compose up -d` instead.
-
----
-
-## 3. Reproducing the Mandatory Web Demo (`Standard PASS / Edge FAIL -> Fix -> AC`)
+## 4. Reproducing the Mandatory Web Demo (`Standard PASS / Edge FAIL -> Fix -> AC`)
 
 1. Open **http://127.0.0.1:3000** and select **`QLBH-02` (`Phủ định tập hợp & Bẫy NULL`)**.
 2. Notice in the **Dữ liệu mẫu (Standard)** tab that `HOADON.MAKH` has **no `NULL` rows** in Standard DB.
@@ -140,9 +111,22 @@ npm run verify:m2
 
 ---
 
-## 4. Documented Deviations from Original Phase 1 Design Doc
+## 5. Quick Troubleshooting (Windows / macOS / Linux)
 
-1. **SQL Server Runtime on ARM64+16K Host:** Uses `mcr.microsoft.com/azure-sql-edge:latest` (SQL Server engine `15.0.2000.1574` ARM64) inside 4 KB-page `muvm` + `ext4` loopback + `bwrap` on Fedora Asahi `aarch64+16k`, because 16 KB host pages crash SQL Server's embedded `jemalloc` under direct Docker. Teammates on x86_64 or macOS Apple Silicon use `docker-compose.yml` with standard TDS config and zero code changes.
+- **PowerShell says *"running scripts is disabled on this system"* when running `npm`:**
+  Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once in PowerShell, or use Command Prompt (CMD) / Git Bash.
+- **`docker compose` fails to connect to Docker daemon:**
+  Open **Docker Desktop** and wait until the bottom-left status shows **Engine running**.
+- **`Login failed for user 'sa'` after editing `.env` manually:**
+  Ensure there is no unquoted `#` in `SQL_ADMIN_PASSWORD`, then recreate the SQL volume: `docker compose down -v && npm run setup:docker`.
+- **`muvm: command not found`:**
+  `npm run db:start` is only for Fedora Asahi (`aarch64+16k`). On Windows, Linux x86_64, or macOS, use `npm run setup:docker` instead.
+
+---
+
+## 6. Documented Deviations from Original Phase 1 Design Doc
+
+1. **SQL Server Runtime on ARM64+16K Host:** Uses `mcr.microsoft.com/azure-sql-edge:latest` (SQL Server engine `15.0.2000.1574` ARM64) inside 4 KB-page `muvm` + `ext4` loopback + `bwrap` on Fedora Asahi `aarch64+16k`, because 16 KB host pages crash SQL Server's embedded `jemalloc` under direct Docker. Teammates on Windows/Linux x86_64 or macOS Apple Silicon use `npm run setup:docker` (`docker-compose.yml`) with standard TDS config and zero code changes.
 2. **Versioned Filesystem Fixtures (No 7-Table Platform DB):** Uses `fixtures/v1/` instead of `IT004_Platform` (permitted by handoff for stateless M0–M2 MVP).
 3. **Two Isolated Read-Only Logins (No Snapshot Pool Yet):** Uses `it004_ro_std` (`IT004_QLBH_STD` only) and `it004_ro_edge` (`IT004_QLBH_EDGE` only) instead of `Pool_QLBH_01..05`, because MVP grades `SELECT` only (`DDL/DML/Trigger/SP` snapshot pools belong to M4).
 4. **Deferred Backlog (M3–M6):** No login/auth, dashboard, Exam Simulator, React Flow ERD, or advanced Trap Linter.
