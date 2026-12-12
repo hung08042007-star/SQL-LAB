@@ -11,6 +11,7 @@ const MonacoEditor = dynamic(
       import('@monaco-editor/react'),
     ]);
     // Bundle Monaco locally (zero external CDN dependency on local-only dev machines)
+    (window as unknown as { monaco?: typeof monacoMod }).monaco = monacoMod;
     reactMonaco.loader.config({ monaco: monacoMod });
     return reactMonaco.default;
   },

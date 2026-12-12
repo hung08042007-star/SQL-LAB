@@ -23,17 +23,15 @@
 
 ## Gate 3 — M2 MVP (Minimal Local Web Workspace & Real-Stack E2E)
 
-- **Status:** **READY FOR CODEX INDEPENDENT REVIEW & JEROME BROWSER WALKTHROUGH** (Implementer checks **PASS**)
+- **Status:** **FIX CYCLE 1 COMPLETE — READY FOR CODEX INDEPENDENT REVIEW (ROUND 2)**
 - **Branch:** `feat/m2-ui-mvp` (NOT merged to `main`, NOT pushed)
-- **Agent:** Antigravity (Lead Implementer — Single-Writer) + `browser` subagent (`32952199-d5ca-44ac-a065-b914cd766f7d`)
-- **Key Deliverables:**
-  - Spec: `docs/specs/MVP_WEB_M2.md` (`UI-01..04`)
-  - Frontend Workspace (`frontend/`): Next.js 15 (TypeScript) + Tailwind CSS + locally bundled Monaco T-SQL Editor (`monaco-editor` + `@monaco-editor/react`, zero CDN dependency), runtime `/api/[...path]` proxy to real NestJS backend (`IT004_API_ORIGIN`), 3-problem switcher, tabular QLBH 5-table schema + live Standard sample rows (`SchemaPreview.tsx`), Monaco editor (`SqlEditor.tsx`), non-leaking Standard/Edge verdict & diff cards (`GradingResult.tsx`), stateless `localStorage` draft persistence (`Workspace.tsx`). Zero mocked frontend fixtures, zero M3–M6 scope creep.
-  - Real-Stack E2E & Harness: `frontend/e2e/workspace.e2e.mjs`, `scripts/verify-m2.mjs` (`npm run verify:m2`).
-  - Documentation: `README.md` (prerequisites, `.env` setup, `db:start`/`db:seed`, `verify:m1`/`verify:m2`, local dev startup, step-by-step `QLBH-02` web demo reproduction, and documented deviations from Phase 1 design doc).
+- **Agents:** Antigravity (Lead Implementer — Single-Writer), Codex CLI (Independent Reviewer — Read-only), `browser` subagent (`32952199-d5ca-44ac-a065-b914cd766f7d`)
+- **Review History:**
+  - **Codex Review Round 1 (`FAIL`):** `verify:m1` and `verify:m2` passed, but Codex reproduced **BLOCKER `B-01`** on real Firefox (submitting `QLBH-02` then switching to `QLBH-03` 5ms later rendered `QLBH-02`'s stale `AC` verdict on `QLBH-03`), plus **NON-BLOCKER `N-01`** (recommending real browser DOM assertions inside `verify:m2`).
+  - **Fix Cycle 1:**
+    - Fixed `B-01` with 4-layer async stale-response protection in `frontend/src/lib/api.ts` and `frontend/src/components/Workspace.tsx` (`AbortController` cancellation on tab switch/unmount, monotonic `submitSeqRef` token, `selectedIdRef` + `gradingRes.problemId` guard before state updates, and render-time `result.problemId === selectedId` check).
+    - Closed `N-01` and ratcheted `B-01` (`UI-05`) permanently by adding zero-dependency real headless Firefox WebDriver BiDi E2E (`frontend/e2e/browser.e2e.mjs`) directly into `scripts/verify-m2.mjs` (`npm run verify:m2`), testing Monaco rendering, `UI-03` (`NOT IN` → `WA` → `NOT EXISTS` → `AC`), and `UI-05` (in-flight `QLBH-02` submit → 5ms switch to `QLBH-03` → zero stale verdict).
 - **Commands & Observed Results:**
-  - `npm run verify:m1` → **PASS** (exit 0): TypeScript build clean, 12/12 unit tests + 15/15 real SQL Server integration tests passed (zero regression).
-  - `npm run verify:m2` → **PASS** (exit 0): Backend `tsc`, Frontend `tsc --noEmit` & `next build`, real Backend (`127.0.0.1:3101`) + real Frontend (`127.0.0.1:3100`) + real-stack E2E (`UI-01`, `UI-03`, `UI-04`) all passed.
-  - Live Browser Walkthrough (`http://127.0.0.1:3000`, `browser` subagent `32952199-d5ca-44ac-a065-b914cd766f7d`, host-verified origin `http://127.0.0.1:3000`): confirmed SQL Server `15.0.2000.1574 · Connected`, 3 problem tabs, live Standard sample rows (`KH01..KH05`, no `KH06`), Monaco T-SQL Editor (0 uncaught console errors), and full `QLBH-02` web demo (`NOT IN` → Overall `WA`, Standard `AC`, Edge `WA` without leaking hidden rows → edit to `NOT EXISTS` → resubmit → Overall `AC`, Standard `AC`, Edge `AC`).
+  - `npm run verify:m2` → **PASS** (exit 0): Backend `tsc`, Frontend `tsc --noEmit` & `next build`, HTTP/API real-stack E2E (`UI-01`, `UI-03`, `UI-04`), AND real headless Firefox WebDriver BiDi DOM E2E (`UI-01/02`, `UI-03`, `UI-05` / `B-01` regression) all passed against real SQL Server (`127.0.0.1:14331`).
 - **Blockers:** None.
-- **Next Action:** Jerome runs **Codex CLI Independent Review** on `git diff main..HEAD` + `npm run verify:m2`, tests all 3 problems interactively in local browser (`http://127.0.0.1:3000`), merges `feat/m2-ui-mvp` into `main`, and **STOPS project per M2 MVP boundary** (do NOT start M3–M6).
+- **Next Action:** Jerome runs **Codex CLI Review Round 2** on `git diff main..HEAD` + `npm run verify:m2`, tests all 3 problems interactively in local browser (`http://127.0.0.1:3000`), merges `feat/m2-ui-mvp` into `main`, and **STOPS project per M2 MVP boundary**.

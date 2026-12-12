@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ApiRequestError,
   fetchHealth,
@@ -55,6 +55,15 @@ export function Workspace() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [verdictsByProblem, setVerdictsByProblem] = useState<Record<string, OverallVerdict>>({});
 
+  // Guards against stale async submission responses when switching problems mid-flight (B-01)
+  const selectedIdRef = useRef<string>(selectedId);
+  const submitSeqRef = useRef<number>(0);
+  const submitAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
+
   useEffect(() => {
     let active = true;
     (async () => {
@@ -89,6 +98,13 @@ export function Workspace() {
   useEffect(() => {
     if (!selectedId) return;
     let active = true;
+
+    // Abort and invalidate any in-flight submission from the previously selected problem
+    submitSeqRef.current += 1;
+    submitAbortRef.current?.abort();
+    submitAbortRef.current = null;
+    setSubmitting(false);
+
     setLoadingDetail(true);
     setResult(null);
     setSubmitError(null);
@@ -114,6 +130,12 @@ export function Workspace() {
     };
   }, [selectedId]);
 
+  useEffect(() => {
+    return () => {
+      submitAbortRef.current?.abort();
+    };
+  }, []);
+
   const handleSqlChange = useCallback(
     (next: string) => {
       setSqlCode(next);
@@ -133,22 +155,48 @@ export function Workspace() {
   }, [detail]);
 
   const handleSubmit = useCallback(async () => {
-    if (!selectedId || sqlCode.trim().length === 0) return;
+    const targetProblemId = selectedId;
+    if (!targetProblemId || sqlCode.trim().length === 0) return;
+
+    // Cancel any previous in-flight submission and issue a monotonic request token
+    submitAbortRef.current?.abort();
+    const controller = new AbortController();
+    submitAbortRef.current = controller;
+    const reqId = ++submitSeqRef.current;
+
     setSubmitting(true);
     setSubmitError(null);
 
     try {
-      const gradingRes = await submitSolution(selectedId, sqlCode);
+      const gradingRes = await submitSolution(targetProblemId, sqlCode, controller.signal);
+      if (
+        controller.signal.aborted ||
+        reqId !== submitSeqRef.current ||
+        selectedIdRef.current !== targetProblemId ||
+        gradingRes.problemId !== targetProblemId
+      ) {
+        return;
+      }
       setResult(gradingRes);
-      setVerdictsByProblem((prev) => ({ ...prev, [selectedId]: gradingRes.verdict }));
+      setVerdictsByProblem((prev) => ({ ...prev, [targetProblemId]: gradingRes.verdict }));
     } catch (err) {
+      if (
+        controller.signal.aborted ||
+        reqId !== submitSeqRef.current ||
+        selectedIdRef.current !== targetProblemId
+      ) {
+        return;
+      }
       if (err instanceof ApiRequestError) {
         setSubmitError(err.message);
       } else {
         setSubmitError(err instanceof Error ? err.message : 'Lỗi kết nối khi nộp bài.');
       }
     } finally {
-      setSubmitting(false);
+      if (reqId === submitSeqRef.current && selectedIdRef.current === targetProblemId) {
+        setSubmitting(false);
+        submitAbortRef.current = null;
+      }
     }
   }, [selectedId, sqlCode]);
 
@@ -302,7 +350,11 @@ export function Workspace() {
                 onReset={handleReset}
                 submitting={submitting}
               />
-              <GradingResult result={result} submitting={submitting} requestError={submitError} />
+              <GradingResult
+                result={result && result.problemId === selectedId ? result : null}
+                submitting={submitting}
+                requestError={submitError}
+              />
             </div>
           </div>
         )}

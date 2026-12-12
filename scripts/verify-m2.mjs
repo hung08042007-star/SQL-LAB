@@ -134,6 +134,11 @@ try {
   runSync('Real-stack E2E suite (UI-01, UI-03, UI-04)', 'node', ['frontend/e2e/workspace.e2e.mjs'], {
     E2E_BASE_URL: WEB_ORIGIN,
   });
+  runSync('Real Firefox DOM E2E + B-01 stale-verdict race regression (UI-02, UI-03, UI-05)', 'node', [
+    'frontend/e2e/browser.e2e.mjs',
+  ], {
+    E2E_BASE_URL: WEB_ORIGIN,
+  });
 } catch (err) {
   console.error('[verify:m2] Server startup or E2E failed:', err instanceof Error ? err.message : String(err));
   exitCode = 1;

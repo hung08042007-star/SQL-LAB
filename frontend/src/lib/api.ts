@@ -49,11 +49,13 @@ export async function fetchProblemDetail(problemId: string): Promise<PublicProbl
 export async function submitSolution(
   problemId: string,
   sql: string,
+  signal?: AbortSignal,
 ): Promise<SubmissionResponse> {
   const res = await fetch('/api/submissions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ problemId, sql }),
+    signal,
   });
 
   const payload = (await res.json()) as Partial<SubmissionResponse> & {
