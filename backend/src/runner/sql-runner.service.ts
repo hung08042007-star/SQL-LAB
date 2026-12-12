@@ -1,6 +1,8 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, OnModuleDestroy, Optional } from '@nestjs/common';
 import * as sql from 'mssql';
 import { loadRuntimeConfig, RuntimeConfig } from '../config/env';
+
+export const RUNTIME_CONFIG_OVERRIDE = Symbol('RUNTIME_CONFIG_OVERRIDE');
 import { GradingErrorDetail } from '../fixtures/fixture-types';
 import { QueueTimeoutError, Semaphore } from './semaphore';
 
@@ -74,8 +76,10 @@ export class SqlRunnerService implements OnModuleDestroy {
   private stdPool: sql.ConnectionPool | null = null;
   private edgePool: sql.ConnectionPool | null = null;
 
-  constructor() {
-    this.config = loadRuntimeConfig();
+  constructor(
+    @Optional() @Inject(RUNTIME_CONFIG_OVERRIDE) configOverride?: Partial<RuntimeConfig>,
+  ) {
+    this.config = { ...loadRuntimeConfig(), ...configOverride };
     this.semaphore = new Semaphore(this.config.maxConcurrency, this.config.queueTimeoutMs);
   }
 
@@ -93,7 +97,7 @@ export class SqlRunnerService implements OnModuleDestroy {
       user: isStd ? this.config.roStdUser : this.config.roEdgeUser,
       password: isStd ? this.config.roStdPassword : this.config.roEdgePassword,
       server: this.config.sqlHost,
-      port: this.config.sqlPort,
+      port: isStd ? this.config.sqlPort : (this.config.edgeSqlPort ?? this.config.sqlPort),
       database: isStd ? this.config.stdDb : this.config.edgeDb,
       connectionTimeout: 4000,
       requestTimeout: this.config.queryTimeoutMs,

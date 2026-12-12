@@ -15,7 +15,13 @@ describe('sql-guard (token-level single-SELECT validation)', () => {
     ).toBe(true);
   });
 
-  it('allows single CTE, multi-CTE, set operators, and parenthesized SELECT', () => {
+  it('allows single CTE, multi-CTE, TOP N WITH TIES, set operators, and parenthesized SELECT', () => {
+    expect(
+      validateSingleSelectSql(
+        'SELECT TOP 1 WITH TIES MONTH(NGHD) AS THANG, SUM(TRIGIA) AS DOANHTHU FROM HOADON WHERE YEAR(NGHD) = 2006 GROUP BY MONTH(NGHD) ORDER BY SUM(TRIGIA) DESC;',
+      ).ok,
+    ).toBe(true);
+
     expect(
       validateSingleSelectSql(
         'WITH cte AS (SELECT MAKH FROM HOADON WHERE YEAR(NGHD) = 2006) SELECT MAKH, HOTEN FROM KHACHHANG WHERE MAKH NOT IN (SELECT MAKH FROM cte WHERE MAKH IS NOT NULL);',

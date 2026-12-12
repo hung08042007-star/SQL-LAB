@@ -451,9 +451,11 @@ export function validateSingleSelectSql(sqlText: string): SqlGuardResult {
       }
 
       if (t.upper === 'WITH') {
-        // Allow table hint WITH (NOLOCK) only when immediately followed by '('
+        // Allow SELECT TOP N WITH TIES and table hints WITH (NOLOCK)
         const next = effective[i + 1];
-        if (!next || next.kind !== 'lparen') {
+        const isWithTies = next && next.kind === 'word' && next.upper === 'TIES';
+        const isTableHint = next && next.kind === 'lparen';
+        if (!isWithTies && !isTableHint) {
           return {
             ok: false,
             code: 'MULTI_BATCH_NOT_ALLOWED',
