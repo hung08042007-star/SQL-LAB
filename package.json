@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
-    "backend"
+    "backend",
+    "frontend"
   ],
   "scripts": {
     "db:start": "bash scripts/sql-dev.sh start",
@@ -12,9 +13,12 @@
     "db:seed": "npm --workspace=backend run db:seed",
     "backend:dev": "npm --workspace=backend run dev",
     "backend:build": "npm --workspace=backend run build",
+    "frontend:dev": "npm --workspace=frontend run dev",
+    "frontend:build": "npm --workspace=frontend run build",
     "test:unit": "npm --workspace=backend run test:unit",
     "test:integration": "npm --workspace=backend run test:integration",
     "test": "npm --workspace=backend run test",
-    "verify:m1": "node scripts/verify-m1.mjs"
+    "verify:m1": "node scripts/verify-m1.mjs",
+    "verify:m2": "node scripts/verify-m2.mjs"
   }
 }

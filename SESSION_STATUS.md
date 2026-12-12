@@ -2,48 +2,36 @@
 
 - **Workspace:** `/home/jeromi/jerome-lab/SQL LAB`
 - **Git Repo:** Initialized locally at `/home/jeromi/jerome-lab/SQL LAB`.
-- **Active Harness:** `docs/AGENTIC_HARNESS.md` + `AGENTS.md` + `docs/specs/MVP_SELECT.md` (Repo-First, Single-Writer on `feat/*`, Independent Review via Codex CLI, Gatekeeper Jerome).
+- **Active Harness:** `docs/AGENTIC_HARNESS.md` + `AGENTS.md` + `docs/specs/MVP_SELECT.md` + `docs/specs/MVP_WEB_M2.md`.
 
 ---
 
 ## M0 — Preflight, Specification & Plan Review
-
 - **Status:** **PASS**
 - **Verified Runtime:** Fedora Asahi 44 (`aarch64+16k`), Azure SQL Edge Developer `15.0.2000.1574` (ARM64) inside 4 KB-page `muvm` + `ext4` loopback + `bwrap` + `passt` (`127.0.0.1:14331`).
 
----
-
 ## Gate 0 — Git Baseline & Agentic Harness Setup
-
 - **Status:** **PASS** (`main` commits `cb7e35e`, `adfe5c8`)
 
----
-
 ## Gate 1 — M1 Partial (`qlbh-02-never-bought-null` Vertical Slice)
-
-- **Status:** **PASS & MERGED INTO `main`** (merge commit `6749996`, Codex CLI Round 2 Verdict: `PASS`, Jerome Comprehension Gate completed)
-
----
+- **Status:** **PASS & MERGED INTO `main`** (merge commit `6749996`, Codex CLI Round 2 Verdict: `PASS`)
 
 ## Gate 2 — M1 Full (All 3 QLBH Problems, All 5 Verdicts & Bidirectional Isolation)
-
-- **Status:** **READY FOR CODEX INDEPENDENT REVIEW** (Implementer checks **PASS**)
-- **Branch:** `feat/m1-full` (NOT merged to `main`, NOT pushed)
-- **Agent:** Antigravity (Lead Implementer — Single-Writer)
-- **Key Deliverables:**
-  - Expanded `docs/specs/MVP_SELECT.md` with Gate 2 acceptance Test IDs (`DATE-01..03`, `TIES-01..02`, `VERDICT-01..04`, `SEC-02`, `API-01..02`).
-  - Expanded `fixtures/v1/{ORACLE_NOTES.md,problems.v1.json,corpus.v1.json}` with hand-verified oracles and test corpora for all 3 QLBH practice problems (`qlbh-01-date-order`, `qlbh-02-never-bought-null`, `qlbh-03-max-ties`).
-  - Fixed real bug caught by `TIES-02`: allowed `SELECT TOP N WITH TIES` in `backend/src/runner/sql-guard.ts` and ratcheted it into `backend/test/unit/sql-guard.spec.ts`.
-  - Added optional `@Optional() @Inject(RUNTIME_CONFIG_OVERRIDE)` + `edgeSqlPort` in `backend/src/runner/sql-runner.service.ts` and `backend/src/config/env.ts` so `VERDICT-03` (Standard & Edge-only real SQL Server `TIMEOUT`) and `VERDICT-04` (Standard & Edge-only real TCP `SYSTEM_ERROR` 503) run with zero mocks.
-  - Added Codex Gate 1 non-blocker exact-message assertions to `NULL-03` (`m1-partial.integration.spec.ts`).
-  - Added `backend/test/integration/m1-full.integration.spec.ts` (11 real SQL Server integration tests) and updated `scripts/verify-m1.mjs`.
-- **Commands & Observed Results (from clean re-seed):**
-  - `npm run db:seed` → cleanly recreated & seeded `IT004_QLBH_STD` (`KHACHHANG=5, HOADON=7, NULL_MAKH=0`) and `IT004_QLBH_EDGE` (`KHACHHANG=6, HOADON=10, NULL_MAKH=1`).
-  - `npm run verify:m1` → **PASS** (exit 0): TypeScript build clean, **12/12** unit tests passed, **15/15** real SQL Server integration tests passed (`NULL-01..03`, `SEC-01`, `DATE-01..03`, `TIES-01..02`, `VERDICT-01..04`, `SEC-02`, `API-01..02`).
-- **Blockers:** None.
-- **Next Action:** Jerome runs **Codex CLI Independent Review** on `git diff main..HEAD` + `npm run verify:m1`, completes Comprehension Gate, and merges `feat/m1-full` into `main` to close **M1 PASS** and unlock **Gate 3 (M2 Web UI)**.
+- **Status:** **PASS & MERGED INTO `main`** (merge commit `3020394`, Codex CLI Round 1 Verdict: `PASS`)
 
 ---
 
-## Gate 3 — M2 MVP (Minimal Web Workspace & Real E2E)
-- **Status:** `PENDING`
+## Gate 3 — M2 MVP (Minimal Local Web Workspace & Real-Stack E2E)
+
+- **Status:** **FIX CYCLE 1 COMPLETE — READY FOR CODEX INDEPENDENT REVIEW (ROUND 2)**
+- **Branch:** `feat/m2-ui-mvp` (NOT merged to `main`, NOT pushed)
+- **Agents:** Antigravity (Lead Implementer — Single-Writer), Codex CLI (Independent Reviewer — Read-only), `browser` subagent (`32952199-d5ca-44ac-a065-b914cd766f7d`)
+- **Review History:**
+  - **Codex Review Round 1 (`FAIL`):** `verify:m1` and `verify:m2` passed, but Codex reproduced **BLOCKER `B-01`** on real Firefox (submitting `QLBH-02` then switching to `QLBH-03` 5ms later rendered `QLBH-02`'s stale `AC` verdict on `QLBH-03`), plus **NON-BLOCKER `N-01`** (recommending real browser DOM assertions inside `verify:m2`).
+  - **Fix Cycle 1:**
+    - Fixed `B-01` with 4-layer async stale-response protection in `frontend/src/lib/api.ts` and `frontend/src/components/Workspace.tsx` (`AbortController` cancellation on tab switch/unmount, monotonic `submitSeqRef` token, `selectedIdRef` + `gradingRes.problemId` guard before state updates, and render-time `result.problemId === selectedId` check).
+    - Closed `N-01` and ratcheted `B-01` (`UI-05`) permanently by adding zero-dependency real headless Firefox WebDriver BiDi E2E (`frontend/e2e/browser.e2e.mjs`) directly into `scripts/verify-m2.mjs` (`npm run verify:m2`), testing Monaco rendering, `UI-03` (`NOT IN` → `WA` → `NOT EXISTS` → `AC`), and `UI-05` (in-flight `QLBH-02` submit → 5ms switch to `QLBH-03` → zero stale verdict).
+- **Commands & Observed Results:**
+  - `npm run verify:m2` → **PASS** (exit 0): Backend `tsc`, Frontend `tsc --noEmit` & `next build`, HTTP/API real-stack E2E (`UI-01`, `UI-03`, `UI-04`), AND real headless Firefox WebDriver BiDi DOM E2E (`UI-01/02`, `UI-03`, `UI-05` / `B-01` regression) all passed against real SQL Server (`127.0.0.1:14331`).
+- **Blockers:** None.
+- **Next Action:** Jerome runs **Codex CLI Review Round 2** on `git diff main..HEAD` + `npm run verify:m2`, tests all 3 problems interactively in local browser (`http://127.0.0.1:3000`), merges `feat/m2-ui-mvp` into `main`, and **STOPS project per M2 MVP boundary**.
