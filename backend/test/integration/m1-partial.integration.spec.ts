@@ -136,12 +136,16 @@ describe('Gate 1 (M1 Partial) — Real SQL Server Integration Tests (qlbh-02-nev
     expect(exfilRes.body.datasets.edge.verdict).toBe('SQL_ERROR');
     expect(exfilRes.body.datasets.edge.actualPreview).toBeNull();
     expect(exfilRes.body.datasets.edge.previewTruncated).toBe(false);
-    expect(exfilRes.body.datasets.edge.error?.message).toBeTruthy();
+    expect(exfilRes.body.datasets.edge.error?.message).toBe(
+      'Query raised a runtime SQL error on the hidden Edge-Case dataset (raw details hidden to prevent data leakage).',
+    );
+    expect(exfilRes.body.summary).toBe(
+      'Query raised a runtime SQL error on the hidden Edge-Case dataset.',
+    );
 
     const fullSerialized = JSON.stringify(exfilRes.body);
     expect(fullSerialized).not.toContain('Bui Quoc Phong');
     expect(fullSerialized).not.toContain('Conversion failed');
-    expect(exfilRes.body.summary).not.toContain('Bui Quoc Phong');
   });
 
   it('SEC-01: SQL Server itself denies cross-DB read from IT004_QLBH_EDGE and writes via it004_ro_std', async () => {

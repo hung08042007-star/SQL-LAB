@@ -1,6 +1,35 @@
 {
   "fixtureVersion": "qlbh-v1",
   "problems": {
+    "qlbh-01-date-order": {
+      "reference": "SELECT SOHD, NGHD, TRIGIA\nFROM HOADON\nWHERE NGHD BETWEEN '01/10/2006' AND '31/12/2006'\n  AND TRIGIA >= 500000\nORDER BY NGHD ASC, SOHD ASC;",
+      "equivalents": [
+        {
+          "label": "Explicit CAST SMALLDATETIME with >= and <=",
+          "sql": "SELECT SOHD, NGHD, TRIGIA\nFROM HOADON\nWHERE NGHD >= CAST('01/10/2006' AS SMALLDATETIME)\n  AND NGHD <= CAST('31/12/2006' AS SMALLDATETIME)\n  AND TRIGIA >= 500000\nORDER BY NGHD ASC, SOHD ASC;"
+        }
+      ],
+      "wrongs": [
+        {
+          "label": "Strict TRIGIA > 500000 (Standard PASS, Edge FAIL)",
+          "expectedStandardVerdict": "AC",
+          "expectedEdgeVerdict": "WA",
+          "sql": "SELECT SOHD, NGHD, TRIGIA\nFROM HOADON\nWHERE NGHD BETWEEN '01/10/2006' AND '31/12/2006'\n  AND TRIGIA > 500000\nORDER BY NGHD ASC, SOHD ASC;"
+        },
+        {
+          "label": "Wrong tie-break ORDER BY NGHD ASC, TRIGIA ASC (Standard PASS, Edge FAIL)",
+          "expectedStandardVerdict": "AC",
+          "expectedEdgeVerdict": "WA",
+          "sql": "SELECT SOHD, NGHD, TRIGIA\nFROM HOADON\nWHERE NGHD BETWEEN '01/10/2006' AND '31/12/2006'\n  AND TRIGIA >= 500000\nORDER BY NGHD ASC, TRIGIA ASC;"
+        },
+        {
+          "label": "Wrong sort direction ORDER BY NGHD DESC",
+          "expectedStandardVerdict": "WA",
+          "expectedEdgeVerdict": "WA",
+          "sql": "SELECT SOHD, NGHD, TRIGIA\nFROM HOADON\nWHERE NGHD BETWEEN '01/10/2006' AND '31/12/2006'\n  AND TRIGIA >= 500000\nORDER BY NGHD DESC, SOHD ASC;"
+        }
+      ]
+    },
     "qlbh-02-never-bought-null": {
       "reference": "SELECT k.MAKH, k.HOTEN\nFROM KHACHHANG k\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM HOADON h\n  WHERE h.MAKH = k.MAKH\n    AND YEAR(h.NGHD) = 2006\n);",
       "equivalents": [
@@ -25,6 +54,33 @@
           "expectedStandardVerdict": "WA",
           "expectedEdgeVerdict": "WA",
           "sql": "SELECT k.MAKH, k.HOTEN\nFROM KHACHHANG k\nLEFT JOIN HOADON h ON k.MAKH = h.MAKH\nWHERE YEAR(h.NGHD) <> 2006;"
+        }
+      ]
+    },
+    "qlbh-03-max-ties": {
+      "reference": "SELECT TOP 1 WITH TIES MONTH(NGHD) AS THANG, SUM(TRIGIA) AS DOANHTHU\nFROM HOADON\nWHERE YEAR(NGHD) = 2006\nGROUP BY MONTH(NGHD)\nORDER BY SUM(TRIGIA) DESC;",
+      "equivalents": [
+        {
+          "label": "HAVING SUM(TRIGIA) >= ALL (...)",
+          "sql": "SELECT MONTH(NGHD) AS THANG, SUM(TRIGIA) AS DOANHTHU\nFROM HOADON\nWHERE YEAR(NGHD) = 2006\nGROUP BY MONTH(NGHD)\nHAVING SUM(TRIGIA) >= ALL (\n  SELECT SUM(TRIGIA)\n  FROM HOADON\n  WHERE YEAR(NGHD) = 2006\n  GROUP BY MONTH(NGHD)\n);"
+        },
+        {
+          "label": "CTE with DENSE_RANK()",
+          "sql": "WITH Monthly AS (\n  SELECT MONTH(NGHD) AS THANG, SUM(TRIGIA) AS DOANHTHU,\n         DENSE_RANK() OVER (ORDER BY SUM(TRIGIA) DESC) AS rnk\n  FROM HOADON\n  WHERE YEAR(NGHD) = 2006\n  GROUP BY MONTH(NGHD)\n)\nSELECT THANG, DOANHTHU\nFROM Monthly\nWHERE rnk = 1;"
+        }
+      ],
+      "wrongs": [
+        {
+          "label": "TOP 1 without WITH TIES (Standard PASS, Edge FAIL)",
+          "expectedStandardVerdict": "AC",
+          "expectedEdgeVerdict": "WA",
+          "sql": "SELECT TOP 1 MONTH(NGHD) AS THANG, SUM(TRIGIA) AS DOANHTHU\nFROM HOADON\nWHERE YEAR(NGHD) = 2006\nGROUP BY MONTH(NGHD)\nORDER BY SUM(TRIGIA) DESC;"
+        },
+        {
+          "label": "Missing required column aliases",
+          "expectedStandardVerdict": "WA",
+          "expectedEdgeVerdict": "WA",
+          "sql": "SELECT TOP 1 WITH TIES MONTH(NGHD), SUM(TRIGIA)\nFROM HOADON\nWHERE YEAR(NGHD) = 2006\nGROUP BY MONTH(NGHD)\nORDER BY SUM(TRIGIA) DESC;"
         }
       ]
     }

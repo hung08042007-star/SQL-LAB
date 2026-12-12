@@ -29,6 +29,7 @@ function optionalInt(name: string, fallback: number): number {
 export interface RuntimeConfig {
   sqlHost: string;
   sqlPort: number;
+  edgeSqlPort?: number;
   stdDb: string;
   edgeDb: string;
   roStdUser: string;

@@ -87,9 +87,9 @@ async function preflightDatabase() {
 await preflightDatabase();
 runCmd('Backend TypeScript build', 'npm', ['--workspace=backend', 'run', 'build']);
 runCmd('Backend unit tests (sql-guard + result-comparator)', 'npm', ['--workspace=backend', 'run', 'test:unit']);
-runCmd('Backend real SQL Server integration tests (NULL-01, NULL-02, NULL-03, SEC-01)', 'npm', [
-  '--workspace=backend',
-  'run',
-  'test:integration',
-]);
+runCmd(
+  'Backend real SQL Server integration tests (Gate 1 NULL-01..03, SEC-01 + Gate 2 DATE/TIES/VERDICT/SEC-02/API)',
+  'npm',
+  ['--workspace=backend', 'run', 'test:integration'],
+);
 console.log('\n[verify:m1] ALL CHECKS PASSED on real SQL Server.');

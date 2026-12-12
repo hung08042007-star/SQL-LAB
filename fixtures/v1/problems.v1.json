@@ -62,12 +62,46 @@
   },
   "problems": [
     {
+      "id": "qlbh-01-date-order",
+      "code": "QLBH-01",
+      "title": "Lọc hóa đơn theo khoảng ngày (DMY) và sắp xếp có thứ tự",
+      "topic": "Lọc ngày & Sắp xếp",
+      "difficulty": "easy",
+      "descriptionMd": "Liệt kê các hóa đơn (`SOHD`, `NGHD`, `TRIGIA`) được lập từ ngày `01/10/2006` đến hết ngày `31/12/2006` (định dạng `DMY`) có `TRIGIA >= 500000`.\n\n- Cột kết quả bắt buộc: `SOHD`, `NGHD`, `TRIGIA`.\n- **Yêu cầu thứ tự:** Sắp xếp theo `NGHD` tăng dần; nếu cùng ngày hóa đơn (`NGHD`), sắp xếp theo `SOHD` tăng dần.\n- Lưu ý: Phiên thực thi đã bật sẵn `SET DATEFORMAT DMY;`.",
+      "orderSensitive": true,
+      "orderRule": "ORDER BY NGHD ASC, SOHD ASC",
+      "expectedColumns": [
+        { "name": "SOHD", "type": "decimal" },
+        { "name": "NGHD", "type": "datetime" },
+        { "name": "TRIGIA", "type": "decimal" }
+      ],
+      "starterSql": "SELECT SOHD, NGHD, TRIGIA\nFROM HOADON\nWHERE \nORDER BY NGHD ASC, SOHD ASC;",
+      "oracles": {
+        "standard": {
+          "expectedRows": [
+            [1002, "2006-10-10", 1500000],
+            [1003, "2006-10-20", 2000000],
+            [1004, "2006-11-12", 800000]
+          ]
+        },
+        "edge": {
+          "expectedRows": [
+            [2002, "2006-10-10", 3000000],
+            [2003, "2006-10-25", 2000000],
+            [2004, "2006-11-15", 3200000],
+            [2005, "2006-11-15", 1800000],
+            [2006, "2006-12-31", 500000]
+          ]
+        }
+      }
+    },
+    {
       "id": "qlbh-02-never-bought-null",
       "code": "QLBH-02",
       "title": "Khách hàng chưa từng mua hàng trong năm 2006",
       "topic": "Phủ định tập hợp & Bẫy NULL",
       "difficulty": "medium",
-      "descriptionMd": "Liệt kê mã khách hàng (`MAKH`) và họ tên (`HOTEN`) của những khách hàng **chưa từng** lập hóa đơn nào trong năm `2006`.\n\n- Cột kết quả bắt buộc: `MAKH`, `HOTEN`.\n- Không yêu cầu thứ tự sắp xếp.\n- Lưu ý: hóa đơn của khách vãng lai có thể mang giá trị `MAKH = NULL`.",
+      "descriptionMd": "Liệt kê mã khách hàng (`MAKH`) và họ tên (`HOTEN`) của những khách hàng **chưa từng** lập hóa đơn nào trong năm `2006`.\n\n- Cột kết quả bắt buộc: `MAKH`, `HOTEN`.\n- Không yêu cầu thứ tự sắp xếp.\n- Lưu ý: Hóa đơn của khách vãng lai có thể mang giá trị `MAKH = NULL`.",
       "orderSensitive": false,
       "orderRule": null,
       "expectedColumns": [
@@ -87,6 +121,34 @@
             ["KH04", "Pham Thi Dung"],
             ["KH05", "Hoang Van Em"],
             ["KH06", "Bui Quoc Phong"]
+          ]
+        }
+      }
+    },
+    {
+      "id": "qlbh-03-max-ties",
+      "code": "QLBH-03",
+      "title": "Tháng có tổng doanh thu cao nhất năm 2006 (Đồng hạng)",
+      "topic": "Cực trị & Đồng hạng",
+      "difficulty": "hard",
+      "descriptionMd": "Tìm tháng (`THANG`) và tổng doanh thu (`DOANHTHU`) của tháng có tổng `TRIGIA` lớn nhất trong năm `2006`.\n\n- Nếu nhiều tháng cùng đạt tổng doanh thu lớn nhất, phải liệt kê **tất cả** các tháng đồng hạng.\n- Cột kết quả bắt buộc: `THANG`, `DOANHTHU`.\n- Không yêu cầu thứ tự sắp xếp.",
+      "orderSensitive": false,
+      "orderRule": null,
+      "expectedColumns": [
+        { "name": "THANG", "type": "decimal" },
+        { "name": "DOANHTHU", "type": "decimal" }
+      ],
+      "starterSql": "SELECT TOP 1 WITH TIES MONTH(NGHD) AS THANG, SUM(TRIGIA) AS DOANHTHU\nFROM HOADON\nWHERE \nGROUP BY MONTH(NGHD)\nORDER BY ",
+      "oracles": {
+        "standard": {
+          "expectedRows": [
+            [10, 3500000]
+          ]
+        },
+        "edge": {
+          "expectedRows": [
+            [10, 5000000],
+            [11, 5000000]
           ]
         }
       }
