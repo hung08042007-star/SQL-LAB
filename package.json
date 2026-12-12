@@ -1,0 +1,19 @@
+{
+  "name": "it004-tsql-platform-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "backend"
+  ],
+  "scripts": {
+    "db:start": "bash scripts/sql-dev.sh start",
+    "db:stop": "bash scripts/sql-dev.sh stop",
+    "db:status": "bash scripts/sql-dev.sh status",
+    "db:seed": "npm --workspace=backend run db:seed",
+    "backend:dev": "npm --workspace=backend run dev",
+    "backend:build": "npm --workspace=backend run build",
+    "test:unit": "npm --workspace=backend run test:unit",
+    "test:integration": "npm --workspace=backend run test:integration",
+    "test": "npm --workspace=backend run test"
+  }
+}

@@ -1,0 +1,19 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+coverage/
+
+# Secrets & local runtime state (NEVER commit)
+.env
+.env.local
+.env.*.local
+.sql-runtime/
+*.log
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
