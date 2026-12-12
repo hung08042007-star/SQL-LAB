@@ -1,0 +1,95 @@
+{
+  "fixtureVersion": "qlbh-v1",
+  "attribution": "Custom practice fixtures for IT004 QLBH domain (not official UIT exam papers).",
+  "schema": {
+    "name": "QLBH (Practice Fixture v1)",
+    "tables": [
+      {
+        "name": "KHACHHANG",
+        "pkColumns": ["MAKH"],
+        "columns": [
+          { "name": "MAKH", "sqlType": "CHAR(4)", "pk": true, "nullable": false, "fk": null },
+          { "name": "HOTEN", "sqlType": "NVARCHAR(40)", "pk": false, "nullable": false, "fk": null },
+          { "name": "DCHI", "sqlType": "NVARCHAR(50)", "pk": false, "nullable": true, "fk": null },
+          { "name": "SODT", "sqlType": "VARCHAR(20)", "pk": false, "nullable": true, "fk": null },
+          { "name": "NGSINH", "sqlType": "SMALLDATETIME", "pk": false, "nullable": true, "fk": null },
+          { "name": "NGDK", "sqlType": "SMALLDATETIME", "pk": false, "nullable": true, "fk": null },
+          { "name": "DOANHSO", "sqlType": "MONEY", "pk": false, "nullable": true, "fk": null }
+        ]
+      },
+      {
+        "name": "NHANVIEN",
+        "pkColumns": ["MANV"],
+        "columns": [
+          { "name": "MANV", "sqlType": "CHAR(4)", "pk": true, "nullable": false, "fk": null },
+          { "name": "HOTEN", "sqlType": "NVARCHAR(40)", "pk": false, "nullable": false, "fk": null },
+          { "name": "SODT", "sqlType": "VARCHAR(20)", "pk": false, "nullable": true, "fk": null },
+          { "name": "NGVL", "sqlType": "SMALLDATETIME", "pk": false, "nullable": true, "fk": null }
+        ]
+      },
+      {
+        "name": "SANPHAM",
+        "pkColumns": ["MASP"],
+        "columns": [
+          { "name": "MASP", "sqlType": "CHAR(4)", "pk": true, "nullable": false, "fk": null },
+          { "name": "TENSP", "sqlType": "NVARCHAR(40)", "pk": false, "nullable": false, "fk": null },
+          { "name": "DVT", "sqlType": "NVARCHAR(20)", "pk": false, "nullable": true, "fk": null },
+          { "name": "NUOCSX", "sqlType": "NVARCHAR(40)", "pk": false, "nullable": true, "fk": null },
+          { "name": "GIA", "sqlType": "MONEY", "pk": false, "nullable": false, "fk": null }
+        ]
+      },
+      {
+        "name": "HOADON",
+        "pkColumns": ["SOHD"],
+        "columns": [
+          { "name": "SOHD", "sqlType": "INT", "pk": true, "nullable": false, "fk": null },
+          { "name": "NGHD", "sqlType": "SMALLDATETIME", "pk": false, "nullable": false, "fk": null },
+          { "name": "MAKH", "sqlType": "CHAR(4)", "pk": false, "nullable": true, "fk": "KHACHHANG(MAKH)" },
+          { "name": "MANV", "sqlType": "CHAR(4)", "pk": false, "nullable": false, "fk": "NHANVIEN(MANV)" },
+          { "name": "TRIGIA", "sqlType": "MONEY", "pk": false, "nullable": false, "fk": null }
+        ]
+      },
+      {
+        "name": "CTHD",
+        "pkColumns": ["SOHD", "MASP"],
+        "columns": [
+          { "name": "SOHD", "sqlType": "INT", "pk": true, "nullable": false, "fk": "HOADON(SOHD)" },
+          { "name": "MASP", "sqlType": "CHAR(4)", "pk": true, "nullable": false, "fk": "SANPHAM(MASP)" },
+          { "name": "SL", "sqlType": "INT", "pk": false, "nullable": false, "fk": null }
+        ]
+      }
+    ]
+  },
+  "problems": [
+    {
+      "id": "qlbh-02-never-bought-null",
+      "code": "QLBH-02",
+      "title": "Khách hàng chưa từng mua hàng trong năm 2006",
+      "topic": "Phủ định tập hợp & Bẫy NULL",
+      "difficulty": "medium",
+      "descriptionMd": "Liệt kê mã khách hàng (`MAKH`) và họ tên (`HOTEN`) của những khách hàng **chưa từng** lập hóa đơn nào trong năm `2006`.\n\n- Cột kết quả bắt buộc: `MAKH`, `HOTEN`.\n- Không yêu cầu thứ tự sắp xếp.\n- Lưu ý: hóa đơn của khách vãng lai có thể mang giá trị `MAKH = NULL`.",
+      "orderSensitive": false,
+      "orderRule": null,
+      "expectedColumns": [
+        { "name": "MAKH", "type": "string" },
+        { "name": "HOTEN", "type": "string" }
+      ],
+      "starterSql": "SELECT MAKH, HOTEN\nFROM KHACHHANG\nWHERE ",
+      "oracles": {
+        "standard": {
+          "expectedRows": [
+            ["KH04", "Pham Thi Dung"],
+            ["KH05", "Hoang Van Em"]
+          ]
+        },
+        "edge": {
+          "expectedRows": [
+            ["KH04", "Pham Thi Dung"],
+            ["KH05", "Hoang Van Em"],
+            ["KH06", "Bui Quoc Phong"]
+          ]
+        }
+      }
+    }
+  ]
+}

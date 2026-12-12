@@ -1,0 +1,32 @@
+{
+  "fixtureVersion": "qlbh-v1",
+  "problems": {
+    "qlbh-02-never-bought-null": {
+      "reference": "SELECT k.MAKH, k.HOTEN\nFROM KHACHHANG k\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM HOADON h\n  WHERE h.MAKH = k.MAKH\n    AND YEAR(h.NGHD) = 2006\n);",
+      "equivalents": [
+        {
+          "label": "LEFT JOIN with IS NULL",
+          "sql": "SELECT k.MAKH, k.HOTEN\nFROM KHACHHANG k\nLEFT JOIN HOADON h\n  ON k.MAKH = h.MAKH AND YEAR(h.NGHD) = 2006\nWHERE h.SOHD IS NULL;"
+        },
+        {
+          "label": "NOT IN guarding IS NOT NULL",
+          "sql": "SELECT MAKH, HOTEN\nFROM KHACHHANG\nWHERE MAKH NOT IN (\n  SELECT MAKH\n  FROM HOADON\n  WHERE YEAR(NGHD) = 2006 AND MAKH IS NOT NULL\n);"
+        }
+      ],
+      "wrongs": [
+        {
+          "label": "NOT IN without IS NOT NULL (Standard PASS, Edge FAIL)",
+          "expectedStandardVerdict": "AC",
+          "expectedEdgeVerdict": "WA",
+          "sql": "SELECT MAKH, HOTEN\nFROM KHACHHANG\nWHERE MAKH NOT IN (\n  SELECT MAKH\n  FROM HOADON\n  WHERE YEAR(NGHD) = 2006\n);"
+        },
+        {
+          "label": "Naive JOIN with YEAR <> 2006 (duplicates + missing zero-invoice customer)",
+          "expectedStandardVerdict": "WA",
+          "expectedEdgeVerdict": "WA",
+          "sql": "SELECT k.MAKH, k.HOTEN\nFROM KHACHHANG k\nLEFT JOIN HOADON h ON k.MAKH = h.MAKH\nWHERE YEAR(h.NGHD) <> 2006;"
+        }
+      ]
+    }
+  }
+}
